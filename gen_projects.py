@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 import build_site as B
 
+_projects_page = B.cms.fetch_site().get("projects_page", {})
+
 rows = []
 for title, tags, cat, ja, en, zh, credit, slug, images in B.PROJECTS:
     ftags = B.project_filter_tags(tags)
@@ -10,7 +12,7 @@ for title, tags, cat, ja, en, zh, credit, slug, images in B.PROJECTS:
     credit_html = f'<br><span style="font-size:var(--fs-xs);">{credit}</span>' if credit else ""
     thumb = images[0]
     rows.append(f"""      <a class="proj-row sr" data-tag="{tagstr}" href="project-{slug}.html">
-        <span class="proj-thumb"><img src="data:image/jpeg;base64,{B.b64(thumb)}" alt="{title}"></span>
+        <span class="proj-thumb"><img src="{B.img_src(thumb)}" alt="{title}"></span>
         <span class="proj-row-content">
           <span class="proj-row-main">
             <span class="p-title f-latin">{title}</span>
@@ -30,9 +32,9 @@ for title, tags, cat, ja, en, zh, credit, slug, images in B.PROJECTS:
 BODY = f"""
 <main>
   <section class="statement-block lede" style="padding-top:60px;padding-bottom:0;">
-    <p class="t-en f-latin">Completed work, proposals and research, side by side — SITES values the depth of its inquiry as much as what gets built.</p>
-    <p class="t-ja f-gothic">実施済みプロジェクトと、提案・リサーチを同じ並びに。完成の数以上に、積み重ねてきた問いの厚みを大切にしています。</p>
-    <p class="t-zh f-gothic">已完成项目与提案、研究并列呈现。比起完成的数量，我们更重视不断积累的提问深度。</p>
+    <p class="t-en f-latin">{_projects_page.get('lede_en', '')}</p>
+    <p class="t-ja f-gothic">{_projects_page.get('lede_ja', '')}</p>
+    <p class="t-zh f-gothic">{_projects_page.get('lede_zh', '')}</p>
   </section>
 
   <div class="filter-row f-latin">

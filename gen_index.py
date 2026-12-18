@@ -2,18 +2,19 @@
 # -*- coding: utf-8 -*-
 import build_site as B
 
-TEASER_SM_B64 = B.b64("teaser_sm.jpg")
-TEASER_LG_B64 = B.b64("teaser_lg.jpg")
+_site = B.cms.fetch_site()
+_home = _site.get("home", {})
+
+TEASER_SM_SRC = B.img_src(B.cms.media_url(_home.get("teaser_sm")))
+TEASER_LG_SRC = B.img_src(B.cms.media_url(_home.get("teaser_lg")))
 
 GALLERY = [
-    ("gal1.jpg", "Marker post on the tidal flat", "干潟に立つ標柱", "滩涂上的界桩"),
-    ("gal2.jpg", "Fieldwork briefing, Azumino", "安曇野でのフィールドワーク打合せ", "安昙野实地调研简报会"),
-    ("gal3.jpg", "Walking the site, Azumino", "敷地を歩く、安曇野", "走访现场，安昙野"),
-    ("gal4.jpg", "Kyudo hall, interior detail", "弓道場、内部のディテール", "弓道场，室内细节"),
+    (B.cms.media_url(g.get("image")), g.get("cap_en", ""), g.get("cap_ja", ""), g.get("cap_zh", ""))
+    for g in (_home.get("gallery") or [])
 ]
 gallery_html = "\n".join(
     f"""  <a class="img-cap sr" href="projects.html">
-    <img src="data:image/jpeg;base64,{B.b64(path)}" alt="{cap_en}">
+    <img src="{B.img_src(path)}" alt="{cap_en}">
     <span class="cap f-latin t-en">{cap_en}</span>
     <span class="cap f-gothic t-ja">{cap_ja}</span>
     <span class="cap f-gothic t-zh">{cap_zh}</span>
@@ -21,8 +22,8 @@ gallery_html = "\n".join(
     for path, cap_en, cap_ja, cap_zh in GALLERY
 )
 
-# three featured past cases, each: description left, crossfade carousel right, static caption below image
-CASE_SLUGS = ["yongding-pavilion", "textures-of-the-ocean", "ikeda-energy-consortium"]
+# three featured past cases — now CMS-driven via each project's featured_home/featured_order fields
+# (see build_site.FEATURED_HOME_SLUGS), replacing the old hardcoded CASE_SLUGS list.
 _by_slug = {p[7]: p for p in B.PROJECTS}  # PROJECTS tuple: (title, tags, cat, ja, en, zh, credit, slug, images)
 
 def _case_row(slug):
@@ -42,23 +43,23 @@ def _case_row(slug):
     </div>
   </div>"""
 
-case_html = "\n".join(_case_row(s) for s in CASE_SLUGS)
+case_html = "\n".join(_case_row(s) for s in B.FEATURED_HOME_SLUGS if s in _by_slug)
 
 BODY = f"""
 <main>
 <section class="home-about-preview" style="padding-top:34px;">
   <a class="home-about-img sm img-cap" href="about.html">
-    <img src="data:image/jpeg;base64,{TEASER_SM_B64}" alt="SITES fieldwork, tidal rock shelf">
-    <span class="cap f-latin t-en">A fisherman reads the tide, Chiba</span>
-    <span class="cap f-gothic t-ja">潮を読む漁師、千葉</span>
-    <span class="cap f-gothic t-zh">读潮的渔夫，千叶</span>
+    <img src="{TEASER_SM_SRC}" alt="SITES fieldwork, tidal rock shelf">
+    <span class="cap f-latin t-en">{_home.get('teaser_sm_cap_en', '')}</span>
+    <span class="cap f-gothic t-ja">{_home.get('teaser_sm_cap_ja', '')}</span>
+    <span class="cap f-gothic t-zh">{_home.get('teaser_sm_cap_zh', '')}</span>
   </a>
   <div class="home-about-text">
     <a class="home-about-img lg img-cap" href="about.html">
-      <img src="data:image/jpeg;base64,{TEASER_LG_B64}" alt="SITES fieldwork, Azumino">
-      <span class="cap f-latin t-en">Site visit with the Azumino team</span>
-      <span class="cap f-gothic t-ja">安曇野チームとの現地視察</span>
-      <span class="cap f-gothic t-zh">与安昙野团队实地考察</span>
+      <img src="{TEASER_LG_SRC}" alt="SITES fieldwork, Azumino">
+      <span class="cap f-latin t-en">{_home.get('teaser_lg_cap_en', '')}</span>
+      <span class="cap f-gothic t-ja">{_home.get('teaser_lg_cap_ja', '')}</span>
+      <span class="cap f-gothic t-zh">{_home.get('teaser_lg_cap_zh', '')}</span>
     </a>
   </div>
 </section>
@@ -67,9 +68,9 @@ BODY = f"""
 </section>
 <section class="home-statement-row">
   <div class="statement-block">
-    <p class="t-en f-latin">A site is part of a continuous landscape — and part of the history made by the people who live there.</p>
-    <p class="t-ja f-mincho">サイト（敷地）は、連続するランドスケープの一部であり、その土地に暮らす人々のつくる歴史の一部である。</p>
-    <p class="t-zh f-mincho">场地是连续景观的一部分，也是生活在这片土地上的人们所创造的历史的一部分。</p>
+    <p class="t-en f-latin">{_home.get('statement_en', '')}</p>
+    <p class="t-ja f-mincho">{_home.get('statement_ja', '')}</p>
+    <p class="t-zh f-mincho">{_home.get('statement_zh', '')}</p>
   </div>
   <a class="home-about-link f-latin t-en" href="about.html">About SITES →</a>
   <a class="home-about-link f-gothic t-ja" href="about.html">About SITES →</a>

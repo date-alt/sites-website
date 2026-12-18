@@ -19,3 +19,8 @@ top_v*.html
 yongding_exterior.jpg
 yongding_plan.jpg
 _check.html
+
+# one-time microCMS content-migration script — depends on a local media_manifest.json
+# (local-path -> microCMS asset URL) that isn't checked in; content now lives in microCMS
+# itself, so this script has no further use in the normal build and isn't needed in the repo.
+migrate_to_microcms.py

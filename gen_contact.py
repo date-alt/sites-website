@@ -2,13 +2,15 @@
 # -*- coding: utf-8 -*-
 import build_site as B
 
-BODY = """
+_contact = B.cms.fetch_site().get("contact", {})
+
+BODY = f"""
 <main>
   <section class="contact-lede">
-    <p class="t-en f-latin">For project inquiries or any questions about SITES, please feel free to contact us.</p>
-    <p class="t-ja f-gothic">案件のご相談、その他SITESに関するお問い合わせは、お気軽にご連絡ください。</p>
-    <p class="t-zh f-gothic">如有项目咨询，或其他关于SITES的任何问题，欢迎随时与我们联系。</p>
-    <a class="mail f-latin" href="mailto:info@sites-ud.com" style="margin-top:14px;">info@sites-ud.com</a>
+    <p class="t-en f-latin">{_contact.get('lede_en', '')}</p>
+    <p class="t-ja f-gothic">{_contact.get('lede_ja', '')}</p>
+    <p class="t-zh f-gothic">{_contact.get('lede_zh', '')}</p>
+    <a class="mail f-latin" href="mailto:{_contact.get('email', '')}" style="margin-top:14px;">{_contact.get('email', '')}</a>
   </section>
 </main>
 """

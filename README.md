@@ -14,3 +14,18 @@ python3 gen_project_details.py
 ```
 
 Netlifyではこの一式を `netlify.toml` のビルドコマンドとして自動実行し、生成されたHTMLをそのまま公開します（生成物はこのリポジトリにはコミットしていません）。
+
+## コンテンツ（microCMS）
+
+テキスト・画像・プロジェクト情報はすべて microCMS（サービスID `sites`）から取得します。`cms.py` がビルド時に Content API を読み取る薄いクライアントで、`build_site.py` と各 `gen_*.py` はここ経由でコンテンツを取得します。
+
+ビルドには環境変数が必要です：
+
+```
+MICROCMS_SERVICE_DOMAIN=sites
+MICROCMS_API_KEY=<Content APIキー>
+```
+
+Netlifyでは「Keys and secrets」にこの2つを設定済みです。ローカルで試す場合は同じ値をシェルの環境変数として渡してください。
+
+microCMSの3つのAPI（`people` / `projects` / `site`）のフィールド設計は、プロジェクトの `CMS化_編集項目整理_サマリ.md` を参照してください。

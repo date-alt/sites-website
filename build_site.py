@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Builds the 5-page SITES site: index/about/projects/member/contact."""
 import base64
+import cms
 
 with open("new_logo_raw.svg", "r", encoding="utf-8") as f:
     LOGO_RAW = f.read().strip()
@@ -13,6 +14,16 @@ LOGO_SVG = LOGO_RAW.replace(
 def b64(path):
     with open(path, "rb") as f:
         return base64.b64encode(f.read()).decode("ascii")
+
+def img_src(path_or_url):
+    """An <img src="..."> value. A microCMS (or any remote) URL is used as-is;
+    a local file path is base64-inlined. This is how CMS-managed content images
+    (people, projects, home gallery/teaser) are told apart from the handful of
+    code-level static assets (logo, hero carousel, tagline, favicon) that stay
+    base64-inlined via b64() directly."""
+    if isinstance(path_or_url, str) and path_or_url.startswith("http"):
+        return path_or_url
+    return f"data:image/jpeg;base64,{b64(path_or_url)}"
 
 TAGLINE_EN_B64 = b64("tagline_en.png")
 TAGLINE_JA_B64 = b64("tagline_ja.png")
@@ -95,105 +106,34 @@ FAVICON_SVG = LOGO_RAW.replace(
 FAVICON_B64 = base64.b64encode(FAVICON_SVG.encode("utf-8")).decode("ascii")
 
 # ---------------------------------------------------------------- shared data: PROJECT・RESEARCH list
-# (title, tags(list of built/proposal/research), category_en, desc_ja, desc_en, credit, slug, images(list, first=thumb))
-_FALLBACK_IMGS = ["gal1.jpg", "gal2.jpg", "gal3.jpg", "gal4.jpg", "teaser_sm.jpg", "teaser_lg.jpg",
-                   "corner_new.jpg", "photo_library/sites_sns-20_ruin-to-ocean.jpg"]
-
-def _fb(i, n=3):
-    pool = _FALLBACK_IMGS
-    return [pool[(i + k * 3) % len(pool)] for k in range(n)]
+# Sourced from microCMS at build time (projects API). Shape kept identical to the old hardcoded
+# list so every downstream consumer (gen_projects.py, gen_project_details.py, project_detail_page)
+# needs no further changes:
+# (title, tags(list of built/proposal/research), category_en, desc_ja, desc_en, desc_zh, credit, slug, images(list, first=thumb))
+_CMS_PROJECTS = cms.fetch_projects()
 
 PROJECTS = [
-    ("Singing the River — Yong Ding Chang'an Pavilion", ["proposal"], "Architectural Design／Urban Design",
-     "北京・永定河沿いに計画する延床約200㎡のパビリオン提案。若手建築家のためのUIA公認国際コンペ「永定長安亭」にて最優秀賞（1等）を受賞。2029年UIA世界大会の先行プロジェクトとして、実現に向けて動いている。",
-     "A roughly 200㎡ pavilion proposed along Beijing's Yongding River. “Singing the River” won First Prize in the UIA-endorsed Yong Ding Chang'an Pavilion competition for young architects, and is now moving toward realization as a pilot project for the 2029 UIA World Congress in Beijing.",
-     "沿北京永定河规划的建筑面积约200㎡的凉亭提案。在面向青年建筑师的UIA认证国际竞赛「永定长安亭」中荣获最优秀奖（一等奖）。作为2029年UIA世界大会的先导项目，正朝着实现迈进。",
-     "Koichi Hirabayashi (lead), Ryota Sunakawa, Yoshiyuki Date — First Prize, UIA Yong Ding Chang'an Pavilion Competition for Young Architects",
-     "yongding-pavilion", [
-         "photo_library/yongding/06_entrance.jpg", "photo_library/yongding/07_interior.jpg",
-         "photo_library/yongding/05_approach.jpg", "photo_library/yongding/08_in-the-rain.jpg",
-         "photo_library/yongding/01_elevation.jpg", "photo_library/yongding/09_axon-diagram.jpg",
-         "photo_library/yongding/04_section.jpg", "photo_library/yongding/02_layout-plan.jpg",
-         "photo_library/yongding/03_floor-plan.jpg", "photo_library/yongding/11_masterplan.jpg",
-         "photo_library/yongding/10_site-context.jpg", "photo_library/yongding/12_concept-drawing.jpg",
-     ]),
+    (
+        p.get("title", ""),
+        p.get("tags", []) or [],
+        p.get("category", ""),
+        p.get("summary_ja", ""),
+        p.get("summary_en", ""),
+        p.get("summary_zh", ""),
+        p.get("credit", ""),
+        p["id"],
+        [cms.media_url(img) for img in (p.get("images") or [])],
+    )
+    for p in _CMS_PROJECTS
+]
 
-    ("Textures of the Ocean", ["research"], "Research",
-     "台湾北東部・馬崗の潮間帯研究。従来の等高線地図の限界への応答として「プールマップ」「テクスチャー・マップ」を開発。",
-     "Intertidal research in Magang, Taiwan. Developed a “pool map” and “texture map” in response to the limits of conventional contour mapping.",
-     "台湾东北部马岗的潮间带研究。作为对传统等高线地图局限性的回应，开发了「水洼地图」与「纹理地图」。",
-     "Ryota Sunakawa, Yoshiyuki Date, Koichi Hirabayashi + Mongtzu Kyo, Marina Sano — Harvard GSD Penny White Project Fund",
-     "textures-of-the-ocean", ["magang.jpg"] + _fb(2, n=2)),
-
-    ("EARTH LINEs", ["proposal"], "Urban Design",
-     "自動運転・ドローン普及を背景に、不要となる都心道路用地を人と生き物のための「大地のインフラ」へ転換する提案。",
-     "A proposal to convert urban road land, made surplus by autonomous driving and drones, into infrastructure shared by people and other living things.",
-     "以自动驾驶与无人机普及为背景，将因此变得多余的市中心道路用地转化为人与其他生物共享的「大地基础设施」的提案。",
-     "Ryota Sunakawa, Yoshiyuki Date, Koichi Hirabayashi + Ryosuke Nakanishi — 第1回Visional City Design Competition優秀賞／RED SPACE MUTATIONS #1 AWRD優秀賞",
-     "earth-lines", _fb(1)),
-
-    ("SITE METABOLISM CONSORTIUM（仮称）", ["proposal", "research"], "Proposal／Research",
-     "地方の遊休施設を舞台に、まちづくりとEXPO的な催しを掛け合わせるコンソーシアム構想。GASBON METABOLISMと共同。",
-     "A consortium concept pairing community-building with an EXPO-like event at an underused regional facility, with GASBON METABOLISM.",
-     "以地方闲置设施为舞台，将社区营造与世博会式活动相结合的联合体构想。与GASBON METABOLISM共同推进。",
-     "SITES × GASBON METABOLISM",
-     "site-metabolism-consortium", _fb(10)),
-
-    ("Ikeda-machi Energy Consortium", ["proposal", "research"], "Proposal／Research",
-     "長野県池田町での弓道場改修（サテライトオフィス化）を起点に、地域主体の小さなエネルギー経済を再編集するリサーチ提案。",
-     "Starting from converting a kyudo hall in Ikeda-machi, Nagano into a satellite office, research proposing a locally-led small-scale energy economy.",
-     "以长野县池田町弓道场改造（卫星办公室化）为起点，提出由地方主导的小型能源经济再编辑研究提案。",
-     "クライアント: Goal Connect株式会社",
-     "ikeda-energy-consortium", ["ikeda.jpg", "ikeda_new.jpg"] + _fb(4, n=1)),
-
-    ("黒潮観測帯｜Shina Strata", ["research"], "Research",
-     "黒潮が流れる沿岸地域を一つの文化圏として横断的に読み解くリサーチ。沖縄・国頭村の砂を音・温度などのデータと組み合わせ、版築の柱へ変換する。",
-     "Research reading the Kuroshio current's coastal regions as one cultural zone, transforming sand from Kunigami, Okinawa into a rammed-earth totem combined with sound and temperature data.",
-     "将黑潮流经的沿岸地区作为一个文化圈进行横向解读的研究。将冲绳国头村的沙子与声音、温度等数据相结合，转化为夯土立柱。",
-     "",
-     "kuroshio-observation-belt", _fb(11)),
-
-    ("YOKOHAMA STREET FURNITURE", ["proposal"], "Product Design／Urban Design",
-     "横浜市を舞台にしたストリートファニチャーのデザイン提案。公募によるコンペティションにエントリー。",
-     "A proposal for street furniture sited in Yokohama, submitted to an open design competition.",
-     "以横滨市为舞台的街道家具设计提案，参加公开招募的设计竞赛。",
-     "Ryota Sunakawa",
-     "yokohama-street-furniture", _fb(0)),
-
-    ("Ogasawara Research", ["proposal", "research"], "Research",
-     "小笠原諸島を対象とするリサーチ・プロジェクトのための助成金申請。ポートフォリオとステートメントを添えて応募。",
-     "A grant application for a research project centered on the Ogasawara Islands, submitted with a portfolio and statement.",
-     "以小笠原群岛为对象的研究项目助成金申请，附带作品集与陈述书提交。",
-     "Ryota Sunakawa",
-     "ogasawara-research", _fb(1)),
-
-    ("Bousai Souko Tokyo", ["proposal"], "Architectural Design／Urban Design",
-     "東京都内の防災倉庫を対象としたデザイン提案競技へのエントリー。",
-     "An entry to a design competition for a disaster-prevention storage facility in Tokyo.",
-     "参加以东京都内防灾仓库为对象的设计提案竞赛。",
-     "Yoshiyuki Date",
-     "bousai-souko-tokyo", _fb(2)),
-
-    ("Oarai", ["research"], "Research",
-     "茨城県大洗町を対象としたリサーチプロジェクト。現在準備中。",
-     "A research project focused on Oarai, Ibaraki. Currently in preparation.",
-     "以茨城县大洗町为对象的研究项目，目前正在筹备中。",
-     "Ryota Sunakawa",
-     "oarai", _fb(3)),
-
-    ("OTAKI USEFUL TOPOGRAPHY", ["proposal", "research"], "Community Design／Research",
-     "千葉県大多喜町「大多喜有用植物苑」との協働プロジェクト。土地との関係を紡ぎ直すリサーチと、2年間にわたる継続的な取り組みを提案。",
-     "A collaboration with the Otaki Useful Plant Garden in Otaki, Chiba — research re-weaving ties to the land, proposed as an ongoing two-year engagement.",
-     "与千叶县大多喜町「大多喜有用植物苑」的协作项目。提出重新编织与土地关系的研究，以及为期两年的持续性合作构想。",
-     "Yoshiyuki Date",
-     "otaki-useful-topography", _fb(4)),
-
-    ("HARAJUKU MAKUAI", ["proposal"], "Space Direction／Proposal",
-     "原宿における暫定利用の空間コンセプト提案「HARAJUKU MAKUAI（間合い）」。",
-     "“HARAJUKU MAKUAI” — a spatial concept proposal for temporary use in Harajuku.",
-     "原宿地区临时利用空间概念提案「HARAJUKU MAKUAI（间）」。",
-     "Koichi Hirabayashi",
-     "harajuku-makuai", _fb(5)),
+# Home-page featured cases, replacing the old hardcoded CASE_SLUGS list — now CMS-editable via
+# each project's featured_home/featured_order fields.
+FEATURED_HOME_SLUGS = [
+    p["id"] for p in sorted(
+        (p for p in _CMS_PROJECTS if p.get("featured_home")),
+        key=lambda p: p.get("featured_order") or 0,
+    )
 ]
 
 def project_filter_tags(tags):
@@ -212,7 +152,7 @@ def carousel(paths, alt="", dur=None):
     dur scales with image count (~4.2s per image) unless explicitly overridden, so a
     carousel with many images doesn't flip faster than one with few."""
     if len(paths) <= 1:
-        return f'<div class="carousel"><img src="data:image/jpeg;base64,{b64(paths[0])}" alt="{alt}"></div>'
+        return f'<div class="carousel"><img src="{img_src(paths[0])}" alt="{alt}"></div>'
     _carousel_seq[0] += 1
     cid = f"cs{_carousel_seq[0]}"
     n = len(paths)
@@ -241,7 +181,7 @@ def carousel(paths, alt="", dur=None):
         body = "".join(f"{pct:.3f}%{{opacity:{op}}}" for pct, op in sorted(stops.items()))
         rules.append(f"@keyframes {kf}{{{body}}}")
         imgs.append(
-            f'<img src="data:image/jpeg;base64,{b64(p)}" alt="{alt}" '
+            f'<img src="{img_src(p)}" alt="{alt}" '
             f'style="animation:{kf} {dur}s ease-in-out infinite;">'
         )
     return f'<div class="carousel">{"".join(imgs)}<style>{"".join(rules)}</style></div>'
@@ -736,73 +676,29 @@ def page(title, desc, active, body, home=False, hero=False, extra_head="", foote
 
 
 # ---------------------------------------------------------------- optional long-form detail content
-# Only projects with real source copy get the long-form treatment; everything else falls back to the
-# short lede + single credit line already in PROJECTS. Add an entry here when more source text arrives.
-PROJECT_EXTRAS = {
-    "yongding-pavilion": {
-        "kicker_en": "First Prize, UIA Yong Ding Chang'an Pavilion Competition for Young Architects",
-        "kicker_ja": "UIA永定長安亭国際コンペ（若手建築家部門）最優秀賞（1等）",
-        "kicker_zh": "UIA永定长安亭国际竞赛（青年建筑师组）最优秀奖（一等奖）",
-        "lead_en": "A roughly 200㎡ pavilion proposed along Beijing's Yongding River. “Singing the River” won First Prize in the UIA-endorsed Yong Ding Chang'an Pavilion competition for young architects, and is now moving toward realization as a pilot project for the 2029 UIA World Congress in Beijing.",
-        "lead_ja": "北京・永定河沿いに計画する延床約200㎡のパビリオン提案。若手建築家のためのUIA公認国際コンペ「永定長安亭」にて最優秀賞（1等）を受賞。2029年UIA世界大会の先行プロジェクトとして、実現に向けて動いている。",
-        "lead_zh": "沿北京永定河规划的建筑面积约200㎡的凉亭提案。「永定河之歌」在面向青年建筑师的UIA认证国际竞赛「永定长安亭」中荣获最优秀奖（一等奖），作为2029年UIA世界大会的先导项目，正朝着实现迈进。",
-        "sections": [
-            {
-                "h_en": "Site: the memory of an ancient river",
-                "h_ja": "敷地 — 古い川の記憶",
-                "h_zh": "场地 — 古老河流的记忆",
-                "b_en": "The site sits where Chang'an Avenue meets the Yongding River's historic floodplain, on a heritage trail that threads together Shijingshan Mountain, the Beihuiji Temple imperial stele, and a chain of post-industrial ponds. The pavilion is conceived as a new gate connecting the city and nature — the masterplan links these historical memory sites, binding the area's past and future together along the river's edge.",
-                "b_ja": "敷地は長安街と永定河の旧氾濫原が交わる場所にあり、石景山、北惠済廟の御製碑、ポスト工業的な池沼群を結ぶヘリテージ・トレイル上に位置する。パビリオンは都市と自然をつなぐ新たな「門」として構想され、マスタープランは周辺の歴史的記憶の場所を結び、この川沿いの地の過去と未来をつなぎ直す。",
-                "b_zh": "场地位于长安街与永定河历史泛滥平原的交汇处，坐落在串联石景山、北惠济庙御制碑及一系列后工业池沼的遗产步道之上。凉亭被构想为连接城市与自然的新「门」——总体规划串联起这些历史记忆场所，将该区域沿河的过去与未来重新联结在一起。",
-            },
-            {
-                "h_en": "Concept: learning from mountain-and-water painting",
-                "h_ja": "コンセプト — 山水画に学ぶ",
-                "h_zh": "理念 — 师法山水画",
-                "b_en": "Learning from traditional mountain-and-water painting, landscape here emerges through seeing, wandering, and remembering. Twenty steel bands rise from the embankment as a stepped roof that people can climb — an approach that reinterprets the riverside terrain as a sequence of views rather than a single object.",
-                "b_ja": "伝統的な山水画に学び、風景は「見る」「歩く」「記憶する」という行為を通して立ち現れる。20本の鋼のバンドが堤防から立ち上がり、人々が登れる段状の屋根となる。このアプローチは、川沿いの地形を単一のオブジェクトとしてではなく、連続する眺めの体験として再解釈するものである。",
-                "b_zh": "借鉴传统山水画，风景在此通过「观看」「漫步」「铭记」而显现。二十道钢带从堤岸升起，形成可供攀登的阶梯状屋顶——这种手法将滨河地形重新诠释为一系列连续的景观体验，而非单一的物体。",
-            },
-            {
-                "h_en": "Form: a roof that is also topography",
-                "h_ja": "造形 — 地形でもある屋根",
-                "h_zh": "造型 — 亦是地形的屋顶",
-                "b_en": "Drawing on the spatial logic of the Chinese zhaobi screen wall, the roof interrupts the approach and opens a bent passage toward the water. In section, the pavilion becomes part of the topography itself, forming a new strata layered onto the river embankment — its structure legible in the fold from wooden stair, to steel roof, to steel frame, to glass volume below.",
-                "b_ja": "照壁（中国の目隠し塀）の空間的な論理を引用し、屋根はアプローチを一度さえぎり、水辺へと向かう折れた通路を開く。断面では、パビリオンは地形そのものの一部となり、河川堤防の上に新たな地層を重ねる。木製階段から鋼製屋根、鋼構造、そしてガラスのボリュームへと折り重なる構成に、その構造が立ち現れる。",
-                "b_zh": "借鉴中国照壁的空间逻辑，屋顶一度阻断了行进路线，开启一条通向水面的曲折通道。在剖面上，凉亭本身成为地形的一部分，在河堤之上形成新的地层——其结构在从木制台阶、钢制屋顶、钢结构到下方玻璃体量的层叠中清晰可辨。",
-            },
-            {
-                "h_en": "Landscape: a rain garden that visualizes the river",
-                "h_ja": "ランドスケープ — 川を可視化するレインガーデン",
-                "h_zh": "景观 — 可视化河流的雨水花园",
-                "b_en": "The emerging vegetation of a rain garden visualizes the traces of the river itself. Its soil profile — mulch, bioretention soil, drainage aggregate, underdrain — does the quiet work of managing floodwater, while willows, irises and native grasses take hold along the accessible 4.5% slope down to the Riverside Promenade.",
-                "b_ja": "レインガーデンに芽吹く植生は、川そのものの痕跡を可視化する。マルチ層・バイオリテンション土壌・排水砕石・暗渠排水からなる土壌断面が洪水管理を静かに担い、柳やアイリス、在来の草地がリバーサイド・プロムナードへ下る4.5%のアクセシブルな勾配に根づいていく。",
-                "b_zh": "雨水花园中萌发的植被使河流本身的痕迹得以可视化。其土壤剖面——覆盖层、生物滞留土壤、排水集料、暗渠排水——默默承担着雨洪管理的工作，而柳树、鸢尾与本土草种则沿着通往滨河步道、坡度4.5%的无障碍坡道扎根生长。",
-            },
-            {
-                "h_en": "Interior: bamboo light and a changing gallery",
-                "h_ja": "インテリア — 竹の光と変化するギャラリー",
-                "h_zh": "室内 — 竹影之光与流动的展厅",
-                "b_en": "Inside, bamboo-filtered daylight fills the space while the landscape beyond the glass stays constantly in view. A woven brick-pattern ceiling of reclaimed copper shelters a visitor information desk, a permanent exhibition area and a temporary interactive zone — walls that can carry a rotating gallery of mountain-and-water paintings, echoing the project's own point of departure.",
-                "b_ja": "内部では、竹を通したやわらかな光が空間を満たし、ガラスの向こうの風景は常に視界の中にある。再生銅を編み込んだレンガ柄の天井の下に、インフォメーションデスク・常設展示エリア・テンポラリーな体験ゾーンが設けられ、壁面には山水画を入れ替えながら展示できる——プロジェクト自身の出発点を映し返すように。",
-                "b_zh": "室内，经竹影过滤的天光充盈空间，而玻璃之外的风景则始终映入视野。再生铜编织而成的砖纹吊顶之下，设有游客咨询台、常设展区与临时互动区——墙面可轮替展示山水画作，呼应项目本身的创作原点。",
-            },
-            {
-                "h_en": "In every weather",
-                "h_ja": "あらゆる気象の中で",
-                "h_zh": "风雨之中",
-                "b_en": "In rain, the pavilion and the landscape read as one continuous surface shaped by water — runoff tracing down the stepped roof into the embankment below, while the covered lounge beyond stays warm and dry. The design was tested across conditions, not just for a single ideal day.",
-                "b_ja": "雨の日には、パビリオンと風景は水によって形づくられたひとつづきの面として読める——段状の屋根を伝う雨水が堤防へと流れ落ち、その奥の屋根付きラウンジは暖かく乾いたままである。設計は、理想的な一日だけでなく、さまざまな気象条件を想定して検証された。",
-                "b_zh": "雨中，凉亭与景观仿佛被水塑造成一个连续的整体——雨水沿阶梯状屋顶流淌而下，汇入下方堤岸，而内侧带顶的休憩区则始终保持温暖干燥。设计经过多种气候条件的检验，而非仅针对理想的某一天。",
-            },
-        ],
-        "credits": [
-            ("Lead Design", "Koichi Hirabayashi"),
-            ("Design Team", "Ryota Sunakawa, Yoshiyuki Date"),
-            ("Recognition", "First Prize, UIA Yong Ding Chang'an Pavilion Competition for Young Architects"),
-        ],
-    },
-}
+# Detail-page content (kicker/lead/sections/credits) for every project, sourced from microCMS's
+# projects API (sections/credits_detail repeater fields) — this now covers ALL projects, not just
+# one hand-written entry, since the full migration populated every project's detail content.
+def _cms_extra(p):
+    sections = [
+        {
+            "h_en": s.get("h_en", ""), "h_ja": s.get("h_ja", ""), "h_zh": s.get("h_zh", ""),
+            "b_en": s.get("b_en", ""), "b_ja": s.get("b_ja", ""), "b_zh": s.get("b_zh", ""),
+        }
+        for s in (p.get("sections") or [])
+    ]
+    credits = [
+        (c.get("credit_role", ""), c.get("credit_name", ""))
+        for c in (p.get("credits_detail") or [])
+    ]
+    return {
+        "kicker_en": p.get("kicker_en", ""), "kicker_ja": p.get("kicker_ja", ""), "kicker_zh": p.get("kicker_zh", ""),
+        "lead_en": p.get("lead_en", ""), "lead_ja": p.get("lead_ja", ""), "lead_zh": p.get("lead_zh", ""),
+        "sections": sections,
+        "credits": credits,
+    }
+
+PROJECT_EXTRAS = {p["id"]: _cms_extra(p) for p in _CMS_PROJECTS}
 
 def _placeholder_extra(title, cat, ja, en, credit, zh=""):
     """Generic placeholder structure for projects without hand-written long-form copy yet.
@@ -839,7 +735,7 @@ def _pd_media(img, title):
     letting the row's text side go full width (via the 'solo' modifier class)."""
     if not img:
         return ""
-    return f'<div class="pd-media"><img src="data:image/jpeg;base64,{b64(img)}" alt="{title}" loading="lazy"></div>'
+    return f'<div class="pd-media"><img src="{img_src(img)}" alt="{title}" loading="lazy"></div>'
 
 def _detail_rows(intro_html, sections, extra_imgs, title):
     """Builds the full-width image-left/text-right row sequence for a detail page: the intro
