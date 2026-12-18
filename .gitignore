@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+
+# Generated HTML output (built at deploy time from the gen_*.py scripts) — not checked in
+index.html
+index_new.html
+about.html
+member.html
+contact.html
+projects.html
+project-*.html
+_check.html
+
+# one-off local test artifacts, not used by any generator script
+spotify_embed_test.png
+
+# superseded draft iterations / unused images, kept locally for history only
+top_v*.html
+yongding_exterior.jpg
+yongding_plan.jpg
+_check.html

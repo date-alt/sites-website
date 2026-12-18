@@ -1,0 +1,3 @@
+[build]
+  command = "python3 gen_index.py && cp index_new.html index.html && python3 gen_about.py && python3 gen_member.py && python3 gen_projects.py && python3 gen_contact.py && python3 gen_project_details.py"
+  publish = "."
