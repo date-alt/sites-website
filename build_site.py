@@ -196,7 +196,7 @@ SHARED_CSS = """
   --paper:#FFFFFF; --ink:#111110; --ink-soft:#66645C; --line:#E4E1D8;
   --sideb:#AE2217; --sideb-ink:#F3E7E4;
   --bar-bg:#121212; --bar-ink:#F2F2F0; --bar-soft:#9A9A96;
-  --bar-h:152px; /* matches the official Spotify embed's compact-view height */
+  --bar-h:152px; /* matches the official Spotify embed's compact-view height exactly, no slack */
   /* ---- one weight pair, one 3-step size scale: the only type tokens used site-wide ---- */
   --fw-reg:400; --fw-bold:400; /* one weight site-wide, per Date's instruction — kept as two names so nothing needs renaming if this ever changes */
   --fs-xs:.75rem;  /* extra-small: footer, tags, credits, fine print */
@@ -474,29 +474,27 @@ body:not(.is-home) main{padding-top:30px;}
 .sf-copy{grid-column:1/-1;margin-top:10px;padding-top:12px;border-top:1px solid var(--line);font-size:var(--fs-xs);color:var(--ink-soft);}
 @media (max-width:760px){ .site-footer{grid-template-columns:repeat(2,1fr);margin:0 20px;} }
 
-/* ---------- SIDE B RADIO bottom bar: "Today's Songs" caption + the Spotify-widget-style player ---------- */
+/* ---------- SIDE B RADIO bottom bar: "Today's Songs" caption + the real Spotify embed,
+   visible from the start (no collapse/expand — shown full-size right away) ---------- */
 .sideb-bar{
   position:fixed;left:0;right:0;bottom:0;z-index:50;height:var(--bar-h);
   background:var(--bar-bg);color:var(--bar-ink);display:flex;align-items:stretch;
 }
 .sideb-caption{flex:0 0 auto;width:clamp(190px,22vw,300px);display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 24px;font-size:var(--fs-xs);}
-.sideb-divider{flex:0 0 1px;background:#2c2c29;margin:18px 0;}
+.sideb-divider{flex:0 0 1px;background:#2c2c29;margin:14px 0;}
 .sideb-widget{flex:1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 16px;min-width:0;}
-.sideb-embed{flex:1;min-width:0;display:flex;align-items:center;padding:0 16px;}
-.sideb-embed iframe{width:100%;height:calc(var(--bar-h) - 16px);display:block;border:0;}
+.sideb-embed{flex:1;min-width:0;display:flex;align-items:stretch;padding:0 16px;}
+.sideb-embed iframe{width:100%;height:100%;display:block;border:0;}
 @media (max-width:860px){ .sideb-caption,.sideb-divider{display:none;} }
 .sideb-left{display:flex;align-items:center;gap:12px;min-width:0;}
-.sideb-icon{width:48px;height:48px;border-radius:4px;background:#272725;display:flex;align-items:center;justify-content:center;font-family:"Zen Old Mincho",serif;font-weight:var(--fw-reg);font-size:var(--fs-xs);flex:0 0 auto;}
+.sideb-icon{width:36px;height:36px;border-radius:4px;background:#272725;display:flex;align-items:center;justify-content:center;font-family:"Zen Old Mincho",serif;font-weight:var(--fw-reg);font-size:var(--fs-xs);flex:0 0 auto;}
 .sideb-meta{min-width:0;}
 .sideb-track{font-weight:var(--fw-reg);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;}
 .sideb-sub{font-size:var(--fs-xs);color:var(--bar-soft);display:flex;align-items:center;gap:8px;margin-top:2px;}
 .sideb-pill{font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;border:1px solid #3a3a37;color:var(--bar-soft);padding:1px 6px;border-radius:3px;}
-.sideb-save{font-size:var(--fs-xs);color:var(--bar-soft);display:flex;align-items:center;gap:6px;margin-top:2px;}
-.sideb-save .plus{width:14px;height:14px;border-radius:50%;border:1px solid var(--bar-soft);display:inline-flex;align-items:center;justify-content:center;font-size:.6rem;line-height:1;flex:0 0 auto;}
 .sideb-right{display:flex;align-items:center;gap:20px;}
-.sideb-dots{font-size:var(--fs-xs);color:var(--bar-soft);letter-spacing:1px;}
-.sideb-play{width:30px;height:30px;border-radius:50%;background:var(--bar-ink);color:var(--bar-bg);display:flex;align-items:center;justify-content:center;font-size:var(--fs-xs);flex:0 0 auto;}
-@media (max-width:620px){ .sideb-sub,.sideb-save{display:none;} }
+.sideb-play{width:26px;height:26px;border-radius:50%;background:var(--bar-ink);color:var(--bar-bg);display:flex;align-items:center;justify-content:center;font-size:var(--fs-xs);flex:0 0 auto;}
+@media (max-width:620px){ .sideb-sub{display:none;} }
 """
 
 def masthead(active, home=False, hero=False):
@@ -566,24 +564,25 @@ def _bottom_bar_html(site):
     track_id = m.group(1) if m else None
 
     if track_id:
+        # Shown in full from the start — no collapse/expand. The embed box fills the bar's
+        # full height exactly (--bar-h matches the iframe's own height with no padding or
+        # calc'd slack), so there's no dead margin above or below the widget.
         widget_html = f"""  <div class="sideb-embed">
     <iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="100%" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify: {song} — {artist}"></iframe>
   </div>"""
     else:
-        widget_html = f"""  <div class="sideb-widget">
-    <a class="sideb-left" href="https://open.spotify.com/" target="_blank" rel="noopener" style="color:inherit;">
-      <div class="sideb-icon">S</div>
-      <div class="sideb-meta">
+        widget_html = f"""  <a class="sideb-widget" href="https://open.spotify.com/" target="_blank" rel="noopener" style="color:inherit;">
+    <span class="sideb-left">
+      <span class="sideb-icon">S</span>
+      <span class="sideb-meta">
         <span class="sideb-track f-mincho">{song} — {artist}</span>
         <span class="sideb-sub f-latin"><span class="sideb-pill">Preview</span>{selected_by} がセレクト</span>
-        <span class="sideb-save f-latin"><span class="plus">&#43;</span>Save on Spotify</span>
-      </div>
-    </a>
-    <div class="sideb-right">
-      <span class="sideb-dots">&#8942;</span>
-      <div class="sideb-play">&#9654;</div>
-    </div>
-  </div>"""
+      </span>
+    </span>
+    <span class="sideb-right">
+      <span class="sideb-play">&#9654;</span>
+    </span>
+  </a>"""
 
     return f"""<div class="sideb-bar">
   <div class="sideb-caption">
