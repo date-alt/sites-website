@@ -196,10 +196,12 @@ SHARED_CSS = """
   --paper:#FFFFFF; --ink:#111110; --ink-soft:#66645C; --line:#E4E1D8;
   --sideb:#AE2217; --sideb-ink:#F3E7E4;
   --bar-bg:#121212; --bar-ink:#F2F2F0; --bar-soft:#9A9A96;
-  --bar-h:152px; /* Spotify's real compact embed only ships at 152px (or 352px full) — a
-     CSS transform-scale trick to render it smaller turned out unreliable across browsers
-     (cross-origin iframe compositing clips/misrenders it on real devices and in Chrome's
-     device-emulation mode alike), so this stays at the embed's true native height. */
+  --bar-h:100px; /* Spotify's compact embed only ships at a native 152px, scaled down here
+     with CSS transform (see .sideb-embed) to this slimmer height. A first attempt at this
+     looked badly broken, but that turned out to be (at least partly) a Chrome DevTools
+     device-emulation screenshot quirk, not real-device behavior — the plain 152px version
+     was confirmed fine on an actual phone, and DevTools misrendering cross-origin iframes is
+     a known issue. Re-verify on a real device after deploying, not just in DevTools. */
   /* ---- one weight pair, one 3-step size scale: the only type tokens used site-wide ---- */
   --fw-reg:400; --fw-bold:400; /* one weight site-wide, per Date's instruction — kept as two names so nothing needs renaming if this ever changes */
   --fs-xs:.75rem;  /* extra-small: footer, tags, credits, fine print */
@@ -477,18 +479,30 @@ body:not(.is-home) main{padding-top:30px;}
 .sf-copy{grid-column:1/-1;margin-top:10px;padding-top:12px;border-top:1px solid var(--line);font-size:var(--fs-xs);color:var(--ink-soft);}
 @media (max-width:760px){ .site-footer{grid-template-columns:repeat(2,1fr);margin:0 20px;} }
 
-/* ---------- SIDE B RADIO bottom bar: "Today's Songs" caption + the real Spotify embed,
-   visible from the start (no collapse/expand — shown full-size right away) ---------- */
+/* ---------- SIDE B RADIO bottom bar: "Today's Songs" caption + the real Spotify embed.
+   Visible by default (no collapse-by-default — that was tried and rejected), but a minimize
+   button lets the visitor tuck it away, and a small reopen tab brings it back. ---------- */
 .sideb-bar{
   position:fixed;left:0;right:0;bottom:0;z-index:50;height:var(--bar-h);
   background:var(--bar-bg);color:var(--bar-ink);display:flex;align-items:stretch;
+  transition:transform .25s ease;
 }
-.sideb-caption{flex:0 0 auto;width:clamp(190px,22vw,300px);display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 24px;font-size:var(--fs-xs);}
+.sideb-bar.is-min{ transform:translateY(100%); }
+.sideb-caption{flex:0 0 auto;width:clamp(190px,22vw,300px);display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 24px;font-size:var(--fs-xs);min-width:0;}
+.sideb-playlist-link{color:inherit;opacity:.75;}
 .sideb-divider{flex:0 0 1px;background:#2c2c29;margin:14px 0;}
 .sideb-widget{flex:1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 16px;min-width:0;}
-.sideb-embed{flex:1;min-width:0;display:flex;align-items:stretch;padding:0 16px;}
-.sideb-embed iframe{width:100%;height:100%;display:block;border:0;}
-@media (max-width:860px){ .sideb-caption,.sideb-divider{display:none;} }
+.sideb-embed{flex:1;min-width:0;position:relative;overflow:hidden;padding:0 16px;display:flex;align-items:center;}
+.sideb-embed iframe{width:300px;height:152px;flex:none;display:block;border:0;border-radius:12px;transform-origin:left center;}
+.sideb-mini-credit{display:none;position:absolute;top:8px;left:24px;z-index:2;font-size:var(--fs-xs);color:var(--bar-ink);background:rgba(18,18,18,.78);padding:3px 9px;border-radius:20px;pointer-events:none;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;}
+.sideb-min-btn{flex:0 0 auto;width:34px;align-self:center;margin-right:10px;height:28px;border-radius:6px;background:transparent;border:1px solid #3a3a37;color:var(--bar-soft);display:flex;align-items:center;justify-content:center;font-size:var(--fs-xs);cursor:pointer;}
+.sideb-min-btn:hover{color:var(--bar-ink);border-color:var(--bar-ink);}
+.sideb-reopen{position:fixed;right:20px;bottom:20px;z-index:51;width:46px;height:46px;border-radius:50%;background:var(--bar-bg);color:var(--bar-ink);border:1px solid #3a3a37;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25);}
+.sideb-reopen:hover{border-color:var(--bar-ink);}
+@media (max-width:860px){
+  .sideb-caption,.sideb-divider{display:none;}
+  .sideb-mini-credit{display:block;}
+}
 .sideb-left{display:flex;align-items:center;gap:12px;min-width:0;}
 .sideb-icon{width:36px;height:36px;border-radius:4px;background:#272725;display:flex;align-items:center;justify-content:center;font-family:"Zen Old Mincho",serif;font-weight:var(--fw-reg);font-size:var(--fs-xs);flex:0 0 auto;}
 .sideb-meta{min-width:0;}
@@ -547,10 +561,14 @@ def masthead(active, home=False, hero=False):
 
 _SPOTIFY_TRACK_RE = re.compile(r"/track/([A-Za-z0-9]+)")
 
+_BAR_H_PX = 100  # keep in sync with --bar-h in the CSS above
+
+
 def _bottom_bar_html(site):
     """CMS-driven "Today's Songs" bar content. siteGlobal.today_songs is a single text field
-    holding two ／-delimited parts — who selected it, the Spotify track URL — matching the
-    same flat-delimited convention already used for timeline/awards text. The song title and
+    holding up to three ／-delimited parts — who selected it, today's Spotify track URL, and
+    (optional) a link to the ongoing "SITES Playlist" people can dig through for more — matching
+    the same flat-delimited convention already used for timeline/awards text. The song title and
     artist aren't entered separately: the real Spotify embed already shows them on its own, so
     typing them again in the CMS would just be a second, driftable copy of what Spotify itself
     displays. When the URL resolves to a real Spotify track id, this is the real deal: the
@@ -563,22 +581,31 @@ def _bottom_bar_html(site):
     parts = [p.strip() for p in raw.split("／")] if raw else []
     selected_by = parts[0] if len(parts) > 0 and parts[0] else "［メンバー名］"
     track_url = parts[1] if len(parts) > 1 and parts[1] else ""
+    playlist_url = parts[2] if len(parts) > 2 and parts[2] else ""
     m = _SPOTIFY_TRACK_RE.search(track_url)
     track_id = m.group(1) if m else None
 
+    playlist_link_caption = (
+        f'<span class="f-latin t-en"><a class="sideb-playlist-link" href="{playlist_url}" target="_blank" rel="noopener">SITES Playlist &#8594;</a></span>'
+        if playlist_url else ""
+    )
+    playlist_link_mini = (
+        f' · <a class="sideb-playlist-link" href="{playlist_url}" target="_blank" rel="noopener" style="pointer-events:auto;">Playlist</a>'
+        if playlist_url else ""
+    )
+
     if track_id:
-        # Shown in full from the start, at Spotify's real compact-embed height (152px) — no
-        # collapse/expand, and no CSS-transform scaling trick (tried and reverted: scaling a
-        # cross-origin iframe down is unreliable — it clips/misrenders on real devices and in
-        # Chrome's own device-emulation mode). 152px is the smallest size Spotify's embed
-        # officially supports, so that's the floor for a real, actually-playable widget.
-        # No loading="lazy" either: this bar is position:fixed and always in view, and native
-        # lazy-loading judges "near the viewport" from the element's normal-flow position
-        # (before fixed positioning is applied), which is exactly the kind of mismatch that
-        # causes inconsistent/delayed loads on a fixed element — a plausible cause of the
-        # assorted partial-render states seen in testing (cut off, undersized, extra gap).
+        # Spotify's compact embed only ships at a native 152px — scaled down to --bar-h with a
+        # CSS transform (see .sideb-embed) so the bar itself can stay slim. A first attempt at
+        # this looked badly broken, but that turned out to be (at least partly) a Chrome
+        # DevTools device-emulation screenshot quirk; re-verify on a real device, not DevTools.
+        # The "Selected by ..." caption is hidden below 860px (no room next to the widget), so
+        # a small overlay badge (.sideb-mini-credit) repeats the name on mobile instead of
+        # losing it entirely.
+        _scale = _BAR_H_PX / 152
         widget_html = f"""  <div class="sideb-embed">
-    <iframe src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="100%" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Today's Songs — selected by {selected_by}"></iframe>
+    <span class="sideb-mini-credit">{selected_by}{playlist_link_mini}</span>
+    <iframe style="transform:scale({_scale:.4f})" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="300" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Today's Songs — selected by {selected_by}"></iframe>
   </div>"""
     else:
         widget_html = f"""  <a class="sideb-widget" href="https://open.spotify.com/" target="_blank" rel="noopener" style="color:inherit;">
@@ -593,7 +620,7 @@ def _bottom_bar_html(site):
     </span>
   </a>"""
 
-    return f"""<div class="sideb-bar">
+    return f"""<div class="sideb-bar" id="sidebBar">
   <div class="sideb-caption">
     <span class="f-latin t-en">Today's Songs&#127911;</span>
     <span class="f-gothic t-ja">今日の選曲&#127911;</span>
@@ -601,12 +628,35 @@ def _bottom_bar_html(site):
     <span class="f-latin t-en">Selected by {selected_by}</span>
     <span class="f-gothic t-ja">{selected_by}セレクト</span>
     <span class="f-gothic t-zh">由{selected_by}甄选</span>
+    {playlist_link_caption}
   </div>
   <div class="sideb-divider"></div>
 {widget_html}
-</div>"""
+  <button type="button" class="sideb-min-btn" id="sidebMinBtn" aria-label="Minimize" title="Minimize">&#9472;</button>
+</div>
+<button type="button" class="sideb-reopen" id="sidebReopen" aria-label="Show Today's Songs" title="Today's Songs" hidden>&#127911;</button>"""
 
 BOTTOM_BAR = _bottom_bar_html(_CMS_SITE)
+
+SONGBAR_SCRIPT = """<script>
+(function(){
+  var KEY = 'sites-songbar-min';
+  var bar = document.getElementById('sidebBar');
+  var reopen = document.getElementById('sidebReopen');
+  var minBtn = document.getElementById('sidebMinBtn');
+  if(!bar) return;
+  function setMin(min){
+    bar.classList.toggle('is-min', min);
+    if(reopen) reopen.hidden = !min;
+    try{ localStorage.setItem(KEY, min ? '1' : '0'); }catch(e){}
+  }
+  var saved = null;
+  try{ saved = localStorage.getItem(KEY); }catch(e){}
+  setMin(saved === '1');
+  if(minBtn) minBtn.addEventListener('click', function(){ setMin(true); });
+  if(reopen) reopen.addEventListener('click', function(){ setMin(false); });
+})();
+</script>"""
 
 FOOTER = """<footer class="site-footer">
   <div class="sf-col">
@@ -685,6 +735,7 @@ def page(title, desc, active, body, home=False, hero=False, extra_head="", foote
     footer_html = FOOTER if footer else ""
     # "Today's Songs" bottom bar is a homepage-only flourish — sub-pages don't need it.
     bottom_bar_html = BOTTOM_BAR if home else ""
+    bottom_bar_script = SONGBAR_SCRIPT if home else ""
     ogimg = og_image or OG_IMAGE
     return f"""<!doctype html><html data-lang="en" data-theme="light"><head>{LANG_INIT_SCRIPT}<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}html{{scroll-padding-top:env(safe-area-inset-top,0px)}}body{{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}}img{{max-width:100%}}[hidden]:not([hidden=until-found i]){{display:none!important}}</style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{FAVICON_B64}">
@@ -714,6 +765,7 @@ def page(title, desc, active, body, home=False, hero=False, extra_head="", foote
 {LANG_SCRIPT}
 {CURSOR_SCRIPT}
 {SCROLL_SCRIPT}
+{bottom_bar_script}
 </body></html>"""
 
 
