@@ -572,8 +572,13 @@ def _bottom_bar_html(site):
         # cross-origin iframe down is unreliable — it clips/misrenders on real devices and in
         # Chrome's own device-emulation mode). 152px is the smallest size Spotify's embed
         # officially supports, so that's the floor for a real, actually-playable widget.
+        # No loading="lazy" either: this bar is position:fixed and always in view, and native
+        # lazy-loading judges "near the viewport" from the element's normal-flow position
+        # (before fixed positioning is applied), which is exactly the kind of mismatch that
+        # causes inconsistent/delayed loads on a fixed element — a plausible cause of the
+        # assorted partial-render states seen in testing (cut off, undersized, extra gap).
         widget_html = f"""  <div class="sideb-embed">
-    <iframe src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="100%" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Today's Songs — selected by {selected_by}"></iframe>
+    <iframe src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="100%" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Today's Songs — selected by {selected_by}"></iframe>
   </div>"""
     else:
         widget_html = f"""  <a class="sideb-widget" href="https://open.spotify.com/" target="_blank" rel="noopener" style="color:inherit;">
