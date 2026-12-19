@@ -549,20 +549,20 @@ _BAR_H_PX = 100  # keep in sync with --bar-h in the CSS above
 
 def _bottom_bar_html(site):
     """CMS-driven "Today's Songs" bar content. siteGlobal.today_songs is a single text field
-    holding four ／-delimited parts — song title, artist, who selected it, the Spotify track
-    URL — matching the same flat-delimited convention already used for timeline/awards text.
-    When the URL resolves to a real Spotify track id, this is the real deal: the official
-    Spotify embed (iframe), which actually plays (30s preview for logged-out visitors, full
-    playback for visitors logged into Spotify in that browser) — not a fake player mockup.
-    Falls back to the original bracketed placeholder bar when the field is empty or isn't a
+    holding two ／-delimited parts — who selected it, the Spotify track URL — matching the
+    same flat-delimited convention already used for timeline/awards text. The song title and
+    artist aren't entered separately: the real Spotify embed already shows them on its own, so
+    typing them again in the CMS would just be a second, driftable copy of what Spotify itself
+    displays. When the URL resolves to a real Spotify track id, this is the real deal: the
+    official Spotify embed (iframe), which actually plays (30s preview for logged-out
+    visitors, full playback for visitors logged into Spotify in that browser) — not a fake
+    player mockup. Falls back to a plain Spotify link when the field is empty or isn't a
     recognizable track URL."""
     g = (site or {}).get("global", {}) or {}
     raw = (g.get("today_songs") or "").strip()
     parts = [p.strip() for p in raw.split("／")] if raw else []
-    song = parts[0] if len(parts) > 0 and parts[0] else "［曲名］"
-    artist = parts[1] if len(parts) > 1 and parts[1] else "［アーティスト名］"
-    selected_by = parts[2] if len(parts) > 2 and parts[2] else "［メンバー名］"
-    track_url = parts[3] if len(parts) > 3 and parts[3] else ""
+    selected_by = parts[0] if len(parts) > 0 and parts[0] else "［メンバー名］"
+    track_url = parts[1] if len(parts) > 1 and parts[1] else ""
     m = _SPOTIFY_TRACK_RE.search(track_url)
     track_id = m.group(1) if m else None
 
@@ -575,15 +575,14 @@ def _bottom_bar_html(site):
         # reflow/clip at an unsupported height.
         _scale = _BAR_H_PX / 152
         widget_html = f"""  <div class="sideb-embed">
-    <iframe style="transform:scale({_scale:.4f})" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="300" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify: {song} — {artist}"></iframe>
+    <iframe style="transform:scale({_scale:.4f})" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="300" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Today's Songs — selected by {selected_by}"></iframe>
   </div>"""
     else:
         widget_html = f"""  <a class="sideb-widget" href="https://open.spotify.com/" target="_blank" rel="noopener" style="color:inherit;">
     <span class="sideb-left">
       <span class="sideb-icon">S</span>
       <span class="sideb-meta">
-        <span class="sideb-track f-mincho">{song} — {artist}</span>
-        <span class="sideb-sub f-latin"><span class="sideb-pill">Preview</span>{selected_by} がセレクト</span>
+        <span class="sideb-track f-mincho">Spotifyリンク未設定</span>
       </span>
     </span>
     <span class="sideb-right">
