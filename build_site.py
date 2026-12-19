@@ -196,7 +196,7 @@ SHARED_CSS = """
   --paper:#FFFFFF; --ink:#111110; --ink-soft:#66645C; --line:#E4E1D8;
   --sideb:#AE2217; --sideb-ink:#F3E7E4;
   --bar-bg:#121212; --bar-ink:#F2F2F0; --bar-soft:#9A9A96;
-  --bar-h:152px; /* matches the official Spotify embed's compact-view height exactly, no slack */
+  --bar-h:100px; /* slim bar; the Spotify embed itself is visually scaled down to fit (see .sideb-embed) */
   /* ---- one weight pair, one 3-step size scale: the only type tokens used site-wide ---- */
   --fw-reg:400; --fw-bold:400; /* one weight site-wide, per Date's instruction — kept as two names so nothing needs renaming if this ever changes */
   --fs-xs:.75rem;  /* extra-small: footer, tags, credits, fine print */
@@ -483,8 +483,8 @@ body:not(.is-home) main{padding-top:30px;}
 .sideb-caption{flex:0 0 auto;width:clamp(190px,22vw,300px);display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 24px;font-size:var(--fs-xs);}
 .sideb-divider{flex:0 0 1px;background:#2c2c29;margin:14px 0;}
 .sideb-widget{flex:1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 16px;min-width:0;}
-.sideb-embed{flex:1;min-width:0;display:flex;align-items:stretch;padding:0 16px;}
-.sideb-embed iframe{width:100%;height:100%;display:block;border:0;}
+.sideb-embed{flex:1;min-width:0;display:flex;align-items:center;padding:0 16px;overflow:hidden;}
+.sideb-embed iframe{width:300px;height:152px;flex:none;display:block;border:0;border-radius:12px;transform-origin:left center;}
 @media (max-width:860px){ .sideb-caption,.sideb-divider{display:none;} }
 .sideb-left{display:flex;align-items:center;gap:12px;min-width:0;}
 .sideb-icon{width:36px;height:36px;border-radius:4px;background:#272725;display:flex;align-items:center;justify-content:center;font-family:"Zen Old Mincho",serif;font-weight:var(--fw-reg);font-size:var(--fs-xs);flex:0 0 auto;}
@@ -544,6 +544,9 @@ def masthead(active, home=False, hero=False):
 
 _SPOTIFY_TRACK_RE = re.compile(r"/track/([A-Za-z0-9]+)")
 
+_BAR_H_PX = 100  # keep in sync with --bar-h in the CSS above
+
+
 def _bottom_bar_html(site):
     """CMS-driven "Today's Songs" bar content. siteGlobal.today_songs is a single text field
     holding four ／-delimited parts — song title, artist, who selected it, the Spotify track
@@ -564,11 +567,15 @@ def _bottom_bar_html(site):
     track_id = m.group(1) if m else None
 
     if track_id:
-        # Shown in full from the start — no collapse/expand. The embed box fills the bar's
-        # full height exactly (--bar-h matches the iframe's own height with no padding or
-        # calc'd slack), so there's no dead margin above or below the widget.
+        # Shown in full from the start — no collapse/expand. Spotify's embed only ships two
+        # fixed presets (352px full / 152px compact — no smaller official size), so to get a
+        # slimmer bar than 152px we render the real compact embed at its native 300x152 size
+        # and visually scale it down with a CSS transform to match --bar-h exactly. This keeps
+        # the widget's own internal layout stable (just zoomed out) instead of letting it
+        # reflow/clip at an unsupported height.
+        _scale = _BAR_H_PX / 152
         widget_html = f"""  <div class="sideb-embed">
-    <iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="100%" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify: {song} — {artist}"></iframe>
+    <iframe style="transform:scale({_scale:.4f})" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="300" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify: {song} — {artist}"></iframe>
   </div>"""
     else:
         widget_html = f"""  <a class="sideb-widget" href="https://open.spotify.com/" target="_blank" rel="noopener" style="color:inherit;">
@@ -589,9 +596,9 @@ def _bottom_bar_html(site):
     <span class="f-latin t-en">Today's Songs&#127911;</span>
     <span class="f-gothic t-ja">今日の選曲&#127911;</span>
     <span class="f-gothic t-zh">今日歌单&#127911;</span>
-    <span class="f-latin t-en">Selected by Yoshiyuki</span>
-    <span class="f-gothic t-ja">Yoshiyukiセレクト</span>
-    <span class="f-gothic t-zh">由Yoshiyuki甄选</span>
+    <span class="f-latin t-en">Selected by {selected_by}</span>
+    <span class="f-gothic t-ja">{selected_by}セレクト</span>
+    <span class="f-gothic t-zh">由{selected_by}甄选</span>
   </div>
   <div class="sideb-divider"></div>
 {widget_html}
