@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Builds the 5-page SITES site: index/about/projects/member/contact."""
 import base64
+import re
 import cms
 
 with open("new_logo_raw.svg", "r", encoding="utf-8") as f:
@@ -111,6 +112,7 @@ FAVICON_B64 = base64.b64encode(FAVICON_SVG.encode("utf-8")).decode("ascii")
 # needs no further changes:
 # (title, tags(list of built/proposal/research), category_en, desc_ja, desc_en, desc_zh, credit, slug, images(list, first=thumb))
 _CMS_PROJECTS = cms.fetch_projects()
+_CMS_SITE = cms.fetch_site()
 
 PROJECTS = [
     (
@@ -194,7 +196,7 @@ SHARED_CSS = """
   --paper:#FFFFFF; --ink:#111110; --ink-soft:#66645C; --line:#E4E1D8;
   --sideb:#AE2217; --sideb-ink:#F3E7E4;
   --bar-bg:#121212; --bar-ink:#F2F2F0; --bar-soft:#9A9A96;
-  --bar-h:88px;
+  --bar-h:152px; /* matches the official Spotify embed's compact-view height */
   /* ---- one weight pair, one 3-step size scale: the only type tokens used site-wide ---- */
   --fw-reg:400; --fw-bold:400; /* one weight site-wide, per Date's instruction — kept as two names so nothing needs renaming if this ever changes */
   --fs-xs:.75rem;  /* extra-small: footer, tags, credits, fine print */
@@ -480,6 +482,8 @@ body:not(.is-home) main{padding-top:30px;}
 .sideb-caption{flex:0 0 auto;width:clamp(190px,22vw,300px);display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 24px;font-size:var(--fs-xs);}
 .sideb-divider{flex:0 0 1px;background:#2c2c29;margin:18px 0;}
 .sideb-widget{flex:1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 16px;min-width:0;}
+.sideb-embed{flex:1;min-width:0;display:flex;align-items:center;padding:0 16px;}
+.sideb-embed iframe{width:100%;height:calc(var(--bar-h) - 16px);display:block;border:0;}
 @media (max-width:860px){ .sideb-caption,.sideb-divider{display:none;} }
 .sideb-left{display:flex;align-items:center;gap:12px;min-width:0;}
 .sideb-icon{width:48px;height:48px;border-radius:4px;background:#272725;display:flex;align-items:center;justify-content:center;font-family:"Zen Old Mincho",serif;font-weight:var(--fw-reg);font-size:var(--fs-xs);flex:0 0 auto;}
@@ -540,7 +544,48 @@ def masthead(active, home=False, hero=False):
 </header>
 <div class="site-cursor" id="siteCursor"><span class="pin-dot"></span><span class="pin-line"></span></div>"""
 
-BOTTOM_BAR = """<div class="sideb-bar">
+_SPOTIFY_TRACK_RE = re.compile(r"/track/([A-Za-z0-9]+)")
+
+def _bottom_bar_html(site):
+    """CMS-driven "Today's Songs" bar content. siteGlobal.today_songs is a single text field
+    holding four ／-delimited parts — song title, artist, who selected it, the Spotify track
+    URL — matching the same flat-delimited convention already used for timeline/awards text.
+    When the URL resolves to a real Spotify track id, this is the real deal: the official
+    Spotify embed (iframe), which actually plays (30s preview for logged-out visitors, full
+    playback for visitors logged into Spotify in that browser) — not a fake player mockup.
+    Falls back to the original bracketed placeholder bar when the field is empty or isn't a
+    recognizable track URL."""
+    g = (site or {}).get("global", {}) or {}
+    raw = (g.get("today_songs") or "").strip()
+    parts = [p.strip() for p in raw.split("／")] if raw else []
+    song = parts[0] if len(parts) > 0 and parts[0] else "［曲名］"
+    artist = parts[1] if len(parts) > 1 and parts[1] else "［アーティスト名］"
+    selected_by = parts[2] if len(parts) > 2 and parts[2] else "［メンバー名］"
+    track_url = parts[3] if len(parts) > 3 and parts[3] else ""
+    m = _SPOTIFY_TRACK_RE.search(track_url)
+    track_id = m.group(1) if m else None
+
+    if track_id:
+        widget_html = f"""  <div class="sideb-embed">
+    <iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="100%" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify: {song} — {artist}"></iframe>
+  </div>"""
+    else:
+        widget_html = f"""  <div class="sideb-widget">
+    <a class="sideb-left" href="https://open.spotify.com/" target="_blank" rel="noopener" style="color:inherit;">
+      <div class="sideb-icon">S</div>
+      <div class="sideb-meta">
+        <span class="sideb-track f-mincho">{song} — {artist}</span>
+        <span class="sideb-sub f-latin"><span class="sideb-pill">Preview</span>{selected_by} がセレクト</span>
+        <span class="sideb-save f-latin"><span class="plus">&#43;</span>Save on Spotify</span>
+      </div>
+    </a>
+    <div class="sideb-right">
+      <span class="sideb-dots">&#8942;</span>
+      <div class="sideb-play">&#9654;</div>
+    </div>
+  </div>"""
+
+    return f"""<div class="sideb-bar">
   <div class="sideb-caption">
     <span class="f-latin t-en">Today's Songs&#127911;</span>
     <span class="f-gothic t-ja">今日の選曲&#127911;</span>
@@ -550,21 +595,10 @@ BOTTOM_BAR = """<div class="sideb-bar">
     <span class="f-gothic t-zh">由Yoshiyuki甄选</span>
   </div>
   <div class="sideb-divider"></div>
-  <div class="sideb-widget">
-    <a class="sideb-left" href="https://open.spotify.com/" target="_blank" rel="noopener" style="color:inherit;">
-      <div class="sideb-icon">S</div>
-      <div class="sideb-meta">
-        <span class="sideb-track f-mincho">［曲名］ — ［アーティスト名］</span>
-        <span class="sideb-sub f-latin"><span class="sideb-pill">Preview</span>［メンバー名］ がセレクト</span>
-        <span class="sideb-save f-latin"><span class="plus">&#43;</span>Save on Spotify</span>
-      </div>
-    </a>
-    <div class="sideb-right">
-      <span class="sideb-dots">&#8942;</span>
-      <div class="sideb-play">&#9654;</div>
-    </div>
-  </div>
+{widget_html}
 </div>"""
+
+BOTTOM_BAR = _bottom_bar_html(_CMS_SITE)
 
 FOOTER = """<footer class="site-footer">
   <div class="sf-col">
