@@ -515,14 +515,21 @@ body:not(.is-home) main{padding-top:30px;}
 .sideb-widget{flex:1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 16px;min-width:0;}
 .sideb-embed{flex:1 1 240px;min-width:0;position:relative;overflow:hidden;padding:0 16px;display:flex;align-items:center;height:var(--embed-h);}
 .sideb-embed iframe{height:152px;flex:none;display:block;border:0;border-radius:12px;transform-origin:left center;}
-.sideb-min-btn{flex:0 0 64px;width:64px;align-self:stretch;border-radius:0;background:transparent;border:none;border-left:1px solid #2c2c29;color:var(--bar-soft);position:relative;cursor:pointer;}
+.sideb-min-btn{flex:0 0 64px;width:64px;align-self:stretch;border-radius:0;background:transparent;border:none;border-left:1px solid #2c2c29;color:var(--bar-soft);position:relative;cursor:pointer;perspective:240px;}
 .sideb-min-btn:hover{opacity:.8;}
-.sideb-min-icon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:block;filter:invert(1);}
-.sideb-icon-reopen{display:none;}
-.sideb-bar.is-min .sideb-icon-close{display:none;}
-.sideb-bar.is-min .sideb-icon-reopen{display:block;}
+/* Icon swap is a 3D "card flip": both icons sit stacked in the exact same spot (centered via the
+   translate(-50%,-50%) half of the transform), each rotated 180deg out of phase on the Y axis, with
+   backface-visibility:hidden so only the icon currently facing the viewer is visible. Toggling
+   .is-min just flips which one is at rotateY(0) vs rotateY(180) -- the CSS transition on transform
+   animates the rotation (and the icon-swap "seam" lands at the edge-on 90deg midpoint, same as the
+   classic flip-card effect), so no JS timing is needed beyond the existing class toggle. */
+.sideb-min-icon{position:absolute;top:50%;left:50%;width:18px;height:18px;display:block;filter:invert(1);backface-visibility:hidden;transition:transform .5s ease;}
+.sideb-icon-close{transform:translate(-50%,-50%) rotateY(0deg);}
+.sideb-icon-reopen{transform:translate(-50%,-50%) rotateY(180deg);}
+.sideb-bar.is-min .sideb-icon-close{transform:translate(-50%,-50%) rotateY(-180deg);}
+.sideb-bar.is-min .sideb-icon-reopen{transform:translate(-50%,-50%) rotateY(0deg);}
 @media (max-width:860px){
-  .sideb-caption{flex:0 0 100%;width:auto;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:8px;padding:10px 20px 4px;}
+  .sideb-caption{flex:0 0 100%;width:auto;flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:flex-start;column-gap:8px;padding:10px 20px 4px;}
   .sideb-divider{display:none;}
   .sideb-embed{padding:0 12px;}
 }
@@ -608,8 +615,11 @@ def _bottom_bar_html(site):
     m = _SPOTIFY_TRACK_RE.search(track_url)
     track_id = m.group(1) if m else None
 
+    # This caption is always in English, regardless of the site's active language (JA/ZH) --
+    # unlike the rest of the site, it does not use .t-en/.t-ja/.t-zh spans, so it is never hidden
+    # by the html[data-lang=...] language-toggle rules (which only ever hide .t-en/.t-ja/.t-zh).
     playlist_link_caption = (
-        f'<span class="f-latin t-en"><a class="sideb-playlist-link" href="{playlist_url}" target="_blank" rel="noopener">SITES Playlist &#8594;</a></span>'
+        f'<span class="f-latin"><a class="sideb-playlist-link" href="{playlist_url}" target="_blank" rel="noopener">SITES Playlist &#8594;</a></span>'
         if playlist_url else ""
     )
 
@@ -641,12 +651,8 @@ def _bottom_bar_html(site):
     return f"""<div class="sideb-bar" id="sidebBar">
   <div class="sideb-content">
     <div class="sideb-caption">
-      <span class="f-latin t-en">Today's Songs</span>
-      <span class="f-gothic t-ja">今日の選曲</span>
-      <span class="f-gothic t-zh">今日歌单</span>
-      <span class="f-latin t-en">Selected by {selected_by}</span>
-      <span class="f-gothic t-ja">{selected_by}セレクト</span>
-      <span class="f-gothic t-zh">由{selected_by}甄选</span>
+      <span class="f-latin">Today's Songs</span>
+      <span class="f-latin">Selected by {selected_by}</span>
       {playlist_link_caption}
     </div>
     <div class="sideb-divider"></div>
