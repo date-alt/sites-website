@@ -490,29 +490,39 @@ body:not(.is-home) main{padding-top:30px;}
 @media (max-width:760px){ .site-footer{grid-template-columns:repeat(2,1fr);margin:0 20px;} }
 
 /* ---------- SIDE B RADIO bottom bar: "Today's Songs" caption + the real Spotify embed.
-   Visible by default (no collapse-by-default — that was tried and rejected), but a minimize
-   button lets the visitor tuck it away, and a small reopen tab brings it back. ---------- */
+   Visible by default (no collapse-by-default — that was tried and rejected). A single button
+   (.sideb-min-btn) both collapses and reopens it: the bar is pinned to the right edge and its
+   WIDTH animates between full and a narrow strip containing just that button -- content
+   (.sideb-content) shrinks away to the left and is clipped, rather than the whole bar sliding
+   off-screen, so the button stays reachable and the bar's height never changes. ---------- */
 .sideb-bar{
-  position:fixed;left:0;right:0;bottom:0;z-index:50;
-  background:var(--bar-bg);color:var(--bar-ink);display:flex;flex-wrap:wrap;align-items:stretch;
-  transition:transform .25s ease;
+  position:fixed;right:0;left:auto;bottom:0;z-index:50;width:100%;max-width:100vw;height:var(--bar-h);
+  background:var(--bar-bg);color:var(--bar-ink);display:flex;align-items:stretch;overflow:hidden;
+  transition:width .35s ease;
 }
-.sideb-bar.is-min{ transform:translateY(100%); }
+.sideb-bar.is-min{ width:64px; }
+/* While collapsing/collapsed, force every wrap-capable layout inside .sideb-content back to a
+   single line: content doesn't actually need to FIT the shrunk width, it just needs to overflow
+   past it horizontally so overflow:hidden clips it cleanly -- without this, the squeezed width
+   makes flex-wrap kick in (caption/divider/embed wrapping onto extra lines, or, on mobile,
+   caption's own child spans wrapping), which inflates the bar's height instead of leaving it
+   untouched as the design calls for. */
+.sideb-bar.is-min .sideb-content, .sideb-bar.is-min .sideb-caption{ flex-wrap:nowrap; }
+.sideb-content{flex:1;min-width:0;overflow:hidden;display:flex;flex-wrap:wrap;align-items:stretch;align-self:flex-start;}
 .sideb-caption{flex:0 0 auto;width:clamp(190px,22vw,300px);display:flex;flex-direction:column;justify-content:center;gap:2px;padding:14px 24px;font-size:var(--fs-xs);min-width:0;}
 .sideb-playlist-link{color:inherit;opacity:.75;}
 .sideb-divider{flex:0 0 1px;background:#2c2c29;margin:14px 0;}
 .sideb-widget{flex:1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 16px;min-width:0;}
 .sideb-embed{flex:1 1 240px;min-width:0;position:relative;overflow:hidden;padding:0 16px;display:flex;align-items:center;height:var(--embed-h);}
 .sideb-embed iframe{height:152px;flex:none;display:block;border:0;border-radius:12px;transform-origin:left center;}
-.sideb-min-btn{flex:0 0 auto;width:40px;align-self:center;margin-right:16px;height:40px;border-radius:6px;background:transparent;border:none;color:var(--bar-soft);display:flex;align-items:center;justify-content:center;cursor:pointer;}
-.sideb-min-btn:hover{opacity:.7;}
-.sideb-min-btn img{width:16px;height:16px;display:block;filter:invert(1);}
-.sideb-reopen{position:fixed;right:20px;bottom:20px;z-index:51;width:44px;height:44px;border-radius:10px;background:var(--bar-bg);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25);}
-.sideb-reopen:hover{opacity:.85;}
-.sideb-reopen img{width:20px;height:20px;display:block;filter:invert(1);}
+.sideb-min-btn{flex:0 0 64px;width:64px;align-self:stretch;border-radius:0;background:transparent;border:none;border-left:1px solid #2c2c29;color:var(--bar-soft);position:relative;cursor:pointer;}
+.sideb-min-btn:hover{opacity:.8;}
+.sideb-min-icon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:block;filter:invert(1);}
+.sideb-icon-reopen{display:none;}
+.sideb-bar.is-min .sideb-icon-close{display:none;}
+.sideb-bar.is-min .sideb-icon-reopen{display:block;}
 @media (max-width:860px){
-  :root{ --bar-h:168px; } /* pre-JS default for the stacked caption+embed layout below; SONGBAR_SCRIPT corrects this to the real measured height once it runs */
-  .sideb-caption{flex:0 0 100%;width:auto;padding:10px 20px 4px;}
+  .sideb-caption{flex:0 0 100%;width:auto;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:8px;padding:10px 20px 4px;}
   .sideb-divider{display:none;}
   .sideb-embed{padding:0 12px;}
 }
@@ -629,20 +639,24 @@ def _bottom_bar_html(site):
   </a>"""
 
     return f"""<div class="sideb-bar" id="sidebBar">
-  <div class="sideb-caption">
-    <span class="f-latin t-en">Today's Songs&#127911;</span>
-    <span class="f-gothic t-ja">今日の選曲&#127911;</span>
-    <span class="f-gothic t-zh">今日歌单&#127911;</span>
-    <span class="f-latin t-en">Selected by {selected_by}</span>
-    <span class="f-gothic t-ja">{selected_by}セレクト</span>
-    <span class="f-gothic t-zh">由{selected_by}甄选</span>
-    {playlist_link_caption}
-  </div>
-  <div class="sideb-divider"></div>
+  <div class="sideb-content">
+    <div class="sideb-caption">
+      <span class="f-latin t-en">Today's Songs</span>
+      <span class="f-gothic t-ja">今日の選曲</span>
+      <span class="f-gothic t-zh">今日歌单</span>
+      <span class="f-latin t-en">Selected by {selected_by}</span>
+      <span class="f-gothic t-ja">{selected_by}セレクト</span>
+      <span class="f-gothic t-zh">由{selected_by}甄选</span>
+      {playlist_link_caption}
+    </div>
+    <div class="sideb-divider"></div>
 {widget_html}
-  <button type="button" class="sideb-min-btn" id="sidebMinBtn" aria-label="Minimize" title="Minimize"><img src="data:image/png;base64,{ICON_SONGBAR_CLOSE_B64}" alt="" width="16" height="16"></button>
-</div>
-<button type="button" class="sideb-reopen" id="sidebReopen" aria-label="Show Today's Songs" title="Today's Songs" hidden><img src="data:image/png;base64,{ICON_SONGBAR_REOPEN_B64}" alt="" width="20" height="20"></button>"""
+  </div>
+  <button type="button" class="sideb-min-btn" id="sidebMinBtn" aria-label="Toggle Today's Songs" title="Today's Songs">
+    <img class="sideb-min-icon sideb-icon-close" src="data:image/png;base64,{ICON_SONGBAR_CLOSE_B64}" alt="" width="16" height="16">
+    <img class="sideb-min-icon sideb-icon-reopen" src="data:image/png;base64,{ICON_SONGBAR_REOPEN_B64}" alt="" width="20" height="20">
+  </button>
+</div>"""
 
 BOTTOM_BAR = _bottom_bar_html(_CMS_SITE)
 
@@ -650,19 +664,16 @@ SONGBAR_SCRIPT = """<script>
 (function(){
   var KEY = 'sites-songbar-min';
   var bar = document.getElementById('sidebBar');
-  var reopen = document.getElementById('sidebReopen');
   var minBtn = document.getElementById('sidebMinBtn');
   if(!bar) return;
   function setMin(min){
     bar.classList.toggle('is-min', min);
-    if(reopen) reopen.hidden = !min;
     try{ localStorage.setItem(KEY, min ? '1' : '0'); }catch(e){}
   }
   var saved = null;
   try{ saved = localStorage.getItem(KEY); }catch(e){}
   setMin(saved === '1');
-  if(minBtn) minBtn.addEventListener('click', function(){ setMin(true); });
-  if(reopen) reopen.addEventListener('click', function(){ setMin(false); });
+  if(minBtn) minBtn.addEventListener('click', function(){ setMin(!bar.classList.contains('is-min')); });
 
   // Keep the Spotify embed's visible width filling its row instead of sitting as a small,
   // fixed-size box with dead space beside it: give the iframe a larger NATIVE width (before
@@ -673,7 +684,7 @@ SONGBAR_SCRIPT = """<script>
   var iframe = embed && embed.querySelector('iframe');
   var SCALE = __BAR_H_PX__ / 152;
   function resizeEmbed(){
-    if(!embed || !iframe) return;
+    if(!embed || !iframe || bar.classList.contains('is-min')) return;
     var cs = getComputedStyle(embed);
     var avail = embed.clientWidth - (parseFloat(cs.paddingLeft)||0) - (parseFloat(cs.paddingRight)||0);
     if(avail <= 0) return;
@@ -683,11 +694,33 @@ SONGBAR_SCRIPT = """<script>
   window.addEventListener('resize', resizeEmbed);
   window.addEventListener('orientationchange', resizeEmbed);
 
-  // The bar's real height now varies (desktop: one row; narrow screens: caption stacked
-  // above the embed), so keep --bar-h (used for the page's bottom padding and the masthead's
-  // min-height) matched to what's actually rendered, instead of a guessed constant.
+  // The bar's real height varies (desktop: one row; narrow screens: caption stacked above the
+  // embed), so keep --bar-h (used for the bar's own CSS height, the page's bottom padding, and
+  // the masthead's min-height) matched to .sideb-content's natural, EXPANDED height -- measured
+  // with the is-min class briefly removed if it's set (e.g. restored minimized from a previous
+  // visit), so the measurement always reflects the true expanded layout, never the squeezed
+  // one. The bar's width is CSS-transitioned, so removing the class and reading layout in the
+  // same tick would otherwise catch mid-transition (still-squeezed) values; transitions are
+  // disabled for the duration of this toggle so both the removal and the restore apply
+  // instantly, with a forced reflow (reading offsetWidth) between each style change -- all
+  // still synchronous and before the next paint, so there's no visible flash either way.
+  var content = bar.querySelector('.sideb-content');
   function syncBarHeight(){
-    document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+    if(!content) return;
+    var wasMin = bar.classList.contains('is-min');
+    var h;
+    if(wasMin){
+      bar.style.transition = 'none';
+      bar.classList.remove('is-min');
+      void bar.offsetWidth;
+      h = content.offsetHeight;
+      bar.classList.add('is-min');
+      void bar.offsetWidth;
+      bar.style.transition = '';
+    } else {
+      h = content.offsetHeight;
+    }
+    document.documentElement.style.setProperty('--bar-h', h + 'px');
   }
   syncBarHeight();
   window.addEventListener('resize', syncBarHeight);
