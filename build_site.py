@@ -30,6 +30,14 @@ TAGLINE_EN_B64 = b64("tagline_en.png")
 TAGLINE_JA_B64 = b64("tagline_ja.png")
 TAGLINE_ZH_B64 = b64("tagline_zh.png")
 
+# "Today's Songs" bar minimize/reopen icons (user-supplied artwork), inlined as base64 PNGs
+# rather than kept as separate asset files, matching how the tagline/logo images above are
+# handled -- keeps this single build_site.py the only file that needs transferring. Both are
+# pure black-on-transparent icons; a CSS filter:invert(1) is used where they're displayed
+# (the dark bar/buttons) to render them white.
+ICON_SONGBAR_CLOSE_B64 = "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"
+ICON_SONGBAR_REOPEN_B64 = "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"
+
 # TOP-page hero: ~5 images that crossfade, each with its own caption and the
 # approximate coordinates of where it was shot (the geo readout in the nav
 # cycles in step with the image).
@@ -196,12 +204,14 @@ SHARED_CSS = """
   --paper:#FFFFFF; --ink:#111110; --ink-soft:#66645C; --line:#E4E1D8;
   --sideb:#AE2217; --sideb-ink:#F3E7E4;
   --bar-bg:#121212; --bar-ink:#F2F2F0; --bar-soft:#9A9A96;
-  --bar-h:100px; /* Spotify's compact embed only ships at a native 152px, scaled down here
-     with CSS transform (see .sideb-embed) to this slimmer height. A first attempt at this
-     looked badly broken, but that turned out to be (at least partly) a Chrome DevTools
-     device-emulation screenshot quirk, not real-device behavior — the plain 152px version
-     was confirmed fine on an actual phone, and DevTools misrendering cross-origin iframes is
-     a known issue. Re-verify on a real device after deploying, not just in DevTools. */
+  --embed-h:100px; /* the Spotify card's fixed, always-clipped height -- Spotify's compact
+     embed only ships at a native 152px, scaled down here with CSS transform (see
+     .sideb-embed) to this slimmer height. Kept separate from --bar-h below: the embed's own
+     height must stay pinned to this constant, never to the bar's total (varying) height. */
+  --bar-h:100px; /* the WHOLE bar's on-screen footprint, used for the page's bottom padding
+     and the masthead's min-height. This varies (desktop: one row = --embed-h; narrow screens:
+     caption stacked above the embed = taller), so SONGBAR_SCRIPT keeps it in sync with the
+     bar's real, measured height at runtime -- this value is just the pre-JS default. */
   /* ---- one weight pair, one 3-step size scale: the only type tokens used site-wide ---- */
   --fw-reg:400; --fw-bold:400; /* one weight site-wide, per Date's instruction — kept as two names so nothing needs renaming if this ever changes */
   --fs-xs:.75rem;  /* extra-small: footer, tags, credits, fine print */
@@ -483,25 +493,28 @@ body:not(.is-home) main{padding-top:30px;}
    Visible by default (no collapse-by-default — that was tried and rejected), but a minimize
    button lets the visitor tuck it away, and a small reopen tab brings it back. ---------- */
 .sideb-bar{
-  position:fixed;left:0;right:0;bottom:0;z-index:50;height:var(--bar-h);
-  background:var(--bar-bg);color:var(--bar-ink);display:flex;align-items:stretch;
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:var(--bar-bg);color:var(--bar-ink);display:flex;flex-wrap:wrap;align-items:stretch;
   transition:transform .25s ease;
 }
 .sideb-bar.is-min{ transform:translateY(100%); }
-.sideb-caption{flex:0 0 auto;width:clamp(190px,22vw,300px);display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 24px;font-size:var(--fs-xs);min-width:0;}
+.sideb-caption{flex:0 0 auto;width:clamp(190px,22vw,300px);display:flex;flex-direction:column;justify-content:center;gap:2px;padding:14px 24px;font-size:var(--fs-xs);min-width:0;}
 .sideb-playlist-link{color:inherit;opacity:.75;}
 .sideb-divider{flex:0 0 1px;background:#2c2c29;margin:14px 0;}
 .sideb-widget{flex:1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 16px;min-width:0;}
-.sideb-embed{flex:1;min-width:0;position:relative;overflow:hidden;padding:0 16px;display:flex;align-items:center;}
-.sideb-embed iframe{width:300px;height:152px;flex:none;display:block;border:0;border-radius:12px;transform-origin:left center;}
-.sideb-mini-credit{display:none;position:absolute;top:8px;left:24px;z-index:2;font-size:var(--fs-xs);color:var(--bar-ink);background:rgba(18,18,18,.78);padding:3px 9px;border-radius:20px;pointer-events:none;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;}
-.sideb-min-btn{flex:0 0 auto;width:34px;align-self:center;margin-right:10px;height:28px;border-radius:6px;background:transparent;border:1px solid #3a3a37;color:var(--bar-soft);display:flex;align-items:center;justify-content:center;font-size:var(--fs-xs);cursor:pointer;}
-.sideb-min-btn:hover{color:var(--bar-ink);border-color:var(--bar-ink);}
-.sideb-reopen{position:fixed;right:20px;bottom:20px;z-index:51;width:46px;height:46px;border-radius:50%;background:var(--bar-bg);color:var(--bar-ink);border:1px solid #3a3a37;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25);}
-.sideb-reopen:hover{border-color:var(--bar-ink);}
+.sideb-embed{flex:1 1 240px;min-width:0;position:relative;overflow:hidden;padding:0 16px;display:flex;align-items:center;height:var(--embed-h);}
+.sideb-embed iframe{height:152px;flex:none;display:block;border:0;border-radius:12px;transform-origin:left center;}
+.sideb-min-btn{flex:0 0 auto;width:40px;align-self:center;margin-right:16px;height:40px;border-radius:6px;background:transparent;border:none;color:var(--bar-soft);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.sideb-min-btn:hover{opacity:.7;}
+.sideb-min-btn img{width:16px;height:16px;display:block;filter:invert(1);}
+.sideb-reopen{position:fixed;right:20px;bottom:20px;z-index:51;width:44px;height:44px;border-radius:10px;background:var(--bar-bg);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25);}
+.sideb-reopen:hover{opacity:.85;}
+.sideb-reopen img{width:20px;height:20px;display:block;filter:invert(1);}
 @media (max-width:860px){
-  .sideb-caption,.sideb-divider{display:none;}
-  .sideb-mini-credit{display:block;}
+  :root{ --bar-h:168px; } /* pre-JS default for the stacked caption+embed layout below; SONGBAR_SCRIPT corrects this to the real measured height once it runs */
+  .sideb-caption{flex:0 0 100%;width:auto;padding:10px 20px 4px;}
+  .sideb-divider{display:none;}
+  .sideb-embed{padding:0 12px;}
 }
 .sideb-left{display:flex;align-items:center;gap:12px;min-width:0;}
 .sideb-icon{width:36px;height:36px;border-radius:4px;background:#272725;display:flex;align-items:center;justify-content:center;font-family:"Zen Old Mincho",serif;font-weight:var(--fw-reg);font-size:var(--fs-xs);flex:0 0 auto;}
@@ -589,22 +602,17 @@ def _bottom_bar_html(site):
         f'<span class="f-latin t-en"><a class="sideb-playlist-link" href="{playlist_url}" target="_blank" rel="noopener">SITES Playlist &#8594;</a></span>'
         if playlist_url else ""
     )
-    playlist_link_mini = (
-        f' · <a class="sideb-playlist-link" href="{playlist_url}" target="_blank" rel="noopener" style="pointer-events:auto;">Playlist</a>'
-        if playlist_url else ""
-    )
 
     if track_id:
         # Spotify's compact embed only ships at a native 152px — scaled down to --bar-h with a
-        # CSS transform (see .sideb-embed) so the bar itself can stay slim. A first attempt at
-        # this looked badly broken, but that turned out to be (at least partly) a Chrome
-        # DevTools device-emulation screenshot quirk; re-verify on a real device, not DevTools.
-        # The "Selected by ..." caption is hidden below 860px (no room next to the widget), so
-        # a small overlay badge (.sideb-mini-credit) repeats the name on mobile instead of
-        # losing it entirely.
+        # CSS transform (see .sideb-embed) so the bar itself can stay slim. The iframe's width
+        # is intentionally NOT fixed here: SONGBAR_SCRIPT measures the embed container at
+        # runtime and sets a native width such that, after this same scale is applied, the
+        # visible card exactly fills the available row (rather than sitting as a small,
+        # left-aligned box with dead space beside it). 300/152 below is just the initial
+        # server-rendered size so there's something sane before that JS runs.
         _scale = _BAR_H_PX / 152
         widget_html = f"""  <div class="sideb-embed">
-    <span class="sideb-mini-credit">{selected_by}{playlist_link_mini}</span>
     <iframe style="transform:scale({_scale:.4f})" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="300" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Today's Songs — selected by {selected_by}"></iframe>
   </div>"""
     else:
@@ -632,9 +640,9 @@ def _bottom_bar_html(site):
   </div>
   <div class="sideb-divider"></div>
 {widget_html}
-  <button type="button" class="sideb-min-btn" id="sidebMinBtn" aria-label="Minimize" title="Minimize">&#9472;</button>
+  <button type="button" class="sideb-min-btn" id="sidebMinBtn" aria-label="Minimize" title="Minimize"><img src="data:image/png;base64,{ICON_SONGBAR_CLOSE_B64}" alt="" width="16" height="16"></button>
 </div>
-<button type="button" class="sideb-reopen" id="sidebReopen" aria-label="Show Today's Songs" title="Today's Songs" hidden>&#127911;</button>"""
+<button type="button" class="sideb-reopen" id="sidebReopen" aria-label="Show Today's Songs" title="Today's Songs" hidden><img src="data:image/png;base64,{ICON_SONGBAR_REOPEN_B64}" alt="" width="20" height="20"></button>"""
 
 BOTTOM_BAR = _bottom_bar_html(_CMS_SITE)
 
@@ -655,8 +663,37 @@ SONGBAR_SCRIPT = """<script>
   setMin(saved === '1');
   if(minBtn) minBtn.addEventListener('click', function(){ setMin(true); });
   if(reopen) reopen.addEventListener('click', function(){ setMin(false); });
+
+  // Keep the Spotify embed's visible width filling its row instead of sitting as a small,
+  // fixed-size box with dead space beside it: give the iframe a larger NATIVE width (before
+  // the CSS transform:scale() that shrinks it down to --bar-h) so that, once scaled, its
+  // visible size exactly matches the space available -- same trick as the height, just
+  // solved for width instead of assuming a fixed 300px.
+  var embed = bar.querySelector('.sideb-embed');
+  var iframe = embed && embed.querySelector('iframe');
+  var SCALE = __BAR_H_PX__ / 152;
+  function resizeEmbed(){
+    if(!embed || !iframe) return;
+    var cs = getComputedStyle(embed);
+    var avail = embed.clientWidth - (parseFloat(cs.paddingLeft)||0) - (parseFloat(cs.paddingRight)||0);
+    if(avail <= 0) return;
+    iframe.style.width = Math.round(avail / SCALE) + 'px';
+  }
+  resizeEmbed();
+  window.addEventListener('resize', resizeEmbed);
+  window.addEventListener('orientationchange', resizeEmbed);
+
+  // The bar's real height now varies (desktop: one row; narrow screens: caption stacked
+  // above the embed), so keep --bar-h (used for the page's bottom padding and the masthead's
+  // min-height) matched to what's actually rendered, instead of a guessed constant.
+  function syncBarHeight(){
+    document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+  }
+  syncBarHeight();
+  window.addEventListener('resize', syncBarHeight);
+  window.addEventListener('load', function(){ resizeEmbed(); syncBarHeight(); });
 })();
-</script>"""
+</script>""".replace("__BAR_H_PX__", str(_BAR_H_PX))
 
 FOOTER = """<footer class="site-footer">
   <div class="sf-col">
