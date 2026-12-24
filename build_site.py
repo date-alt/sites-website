@@ -633,7 +633,7 @@ def _bottom_bar_html(site):
         # server-rendered size so there's something sane before that JS runs.
         _scale = _BAR_H_PX / 152
         widget_html = f"""  <div class="sideb-embed">
-    <iframe style="transform:scale({_scale:.4f})" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="300" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Today's Songs — selected by {selected_by}"></iframe>
+    <iframe style="transform:scale({_scale:.4f})" src="https://open.spotify.com/embed/track/{track_id}?utm_source=generator&amp;theme=0" width="300" height="152" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Today's Song — selected by {selected_by}"></iframe>
   </div>"""
     else:
         widget_html = f"""  <a class="sideb-widget" href="https://open.spotify.com/" target="_blank" rel="noopener" style="color:inherit;">
@@ -651,14 +651,14 @@ def _bottom_bar_html(site):
     return f"""<div class="sideb-bar" id="sidebBar">
   <div class="sideb-content">
     <div class="sideb-caption">
-      <span class="f-latin">Today's Songs</span>
+      <span class="f-latin">Today's Song</span>
       <span class="f-latin">Selected by {selected_by}</span>
       {playlist_link_caption}
     </div>
     <div class="sideb-divider"></div>
 {widget_html}
   </div>
-  <button type="button" class="sideb-min-btn" id="sidebMinBtn" aria-label="Toggle Today's Songs" title="Today's Songs">
+  <button type="button" class="sideb-min-btn" id="sidebMinBtn" aria-label="Toggle Today's Song" title="Today's Song">
     <img class="sideb-min-icon sideb-icon-close" src="data:image/png;base64,{ICON_SONGBAR_CLOSE_B64}" alt="" width="16" height="16">
     <img class="sideb-min-icon sideb-icon-reopen" src="data:image/png;base64,{ICON_SONGBAR_REOPEN_B64}" alt="" width="20" height="20">
   </button>
@@ -752,7 +752,15 @@ FOOTER = """<footer class="site-footer">
     <h4 class="f-latin t-en">Elsewhere</h4><h4 class="f-gothic t-ja">SNS</h4><h4 class="f-gothic t-zh">社交媒体</h4>
     <a class="f-latin" href="#">Instagram →</a>
   </div>
-  <p class="sf-copy f-latin">© SITES都市研究所</p>
+  <div class="sf-col">
+    <h4 class="f-latin t-en">Menu</h4><h4 class="f-gothic t-ja">メニュー</h4><h4 class="f-gothic t-zh">菜单</h4>
+    <a class="f-latin" href="index.html">HOME</a>
+    <a class="f-latin" href="about.html">ABOUT</a>
+    <a class="f-latin" href="projects.html">PROJECT・RESEARCH</a>
+    <a class="f-latin" href="member.html">MEMBER</a>
+    <a class="f-latin" href="contact.html">CONTACT</a>
+  </div>
+  <p class="sf-copy f-latin">© SITES Urban Design Collaboratives, Inc. 2026 All Rights Reserved.</p>
 </footer>"""
 
 LANG_SCRIPT = """<script>
